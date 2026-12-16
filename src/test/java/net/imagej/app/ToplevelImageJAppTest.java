@@ -29,15 +29,15 @@
 
 package net.imagej.app;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.imagej.ImageJ;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.scijava.app.App;
 
 /**
@@ -49,12 +49,12 @@ public class ToplevelImageJAppTest {
 
 	private ImageJ ij;
 
-	@Before
+	@BeforeEach
 	public void setUp() {
 		ij = new ImageJ();
 	}
 
-	@After
+	@AfterEach
 	public void tearDown() {
 		ij.getContext().dispose();
 	}

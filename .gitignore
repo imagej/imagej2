@@ -1,5 +1,7 @@
-# Maven #
-/target/
+# Elide #
+/.dev/*
+!/.dev/elide.lock.v2.bin
+/ImageJ2.app/
 
 # Eclipse #
 /.classpath

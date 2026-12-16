@@ -4,6 +4,12 @@ setlocal ENABLEEXTENSIONS
 set DIR=%~dp0
 set DIR=%DIR:~0,-1%
 
+if exist "%DIR%\..\elide.pkl" (
+    pushd "%DIR%\.." || exit /b 1
+    mise exec -- elide run -- %*
+    goto checkoutDone
+)
+
 ::
 :: Use bundled JRE, if present
 ::
@@ -93,5 +99,11 @@ goto end
 
 :appendCP
 set CP=%CP%;%1\*
+exit /b
+
+:checkoutDone
+set RC=%ERRORLEVEL%
+popd
+exit /b %RC%
 
 :end

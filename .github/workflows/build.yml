@@ -1,38 +1,58 @@
-name: build
+name: Build and test
 
 on:
   push:
-    branches:
-      - main
-    tags:
-      - "*-[0-9]+.*"
+    branches: [main]
+    tags: ["*-[0-9]+.*"]
   pull_request:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v6
-      - name: Set up Java
-        uses: actions/setup-java@v5
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - name: Install locked dependencies
+        run: mise exec -- elide install --frozen
+      - name: Build ImageJ2
+        run: mise exec -- elide build
+      - name: Run the JVM tests
+        run: mise exec -- elide test --reporter=junit
+      - name: Launch the packaged application
+        run: |
+          version=$(mise exec -- elide project export | jq -r .version)
+          output=$(mise exec -- .dev/artifacts/install/ImageJ2/bin/ImageJ2 --headless --run bin/version.js)
+          echo "$output"
+          grep -F "ImageJ2 $version/1." <<< "$output"
+      - name: Build and launch the single-JAR distribution
+        run: |
+          mise run all-jar
+          version=$(mise exec -- elide project export | jq -r .version)
+          output=$(mise exec -- java -Djava.awt.headless=true -jar ".dev/artifacts/jar/all/imagej-$version-all.jar" --headless --run bin/version.js)
+          echo "$output"
+          grep -F "ImageJ2 $version/1." <<< "$output"
+      - name: Stage the library publication
+        run: mise exec -- elide publish -flibrary --dry-run
+      - uses: actions/upload-artifact@v7
         with:
-          java-version: '11'
-          distribution: 'zulu'
-          cache: 'maven'
-      - name: Set up CI environment
-        run: .github/setup.sh
-        shell: bash
-      - name: Execute the build
-        run: .github/build.sh
-        shell: bash
-        env:
-          GPG_KEY_NAME: ${{ secrets.GPG_KEY_NAME }}
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-          MAVEN_USER: ${{ secrets.MAVEN_USER }}
-          MAVEN_PASS: ${{ secrets.MAVEN_PASS }}
-          CENTRAL_USER: ${{ secrets.CENTRAL_USER }}
-          CENTRAL_PASS: ${{ secrets.CENTRAL_PASS }}
-          SIGNING_ASC: ${{ secrets.SIGNING_ASC }}
+          name: imagej2
+          compression-level: 0
+          path: |
+            .dev/artifacts/distributions/*.zip
+            .dev/artifacts/jar/all/*.jar
+            .dev/staging/publish/maven/
+          include-hidden-files: true
+          if-no-files-found: error
+      - name: Upload test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit
+          path: .dev/reports/tests/
+          include-hidden-files: true
+          if-no-files-found: warn

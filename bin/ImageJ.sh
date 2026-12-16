@@ -68,6 +68,13 @@ case "$IMAGEJ_ROOT" in
 	;;
 esac
 
+# In a source checkout, use the same application classpath as the Elide build.
+if test -f "$IMAGEJ_ROOT/elide.pkl"
+then
+  cd "$IMAGEJ_ROOT" || exit 1
+  exec mise exec -- elide run -- "$@"
+fi
+
 sq_quote () {
 	echo "$1" | sed "s/[]\"\'\\\\(){}[\!\$ 	;]/\\\\&/g"
 }

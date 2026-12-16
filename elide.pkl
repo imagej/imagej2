@@ -1,0 +1,123 @@
+amends "elide:project.pkl"
+
+import "elide:Dependencies.pkl" as deps
+import "elide:Jvm.pkl" as Jvm
+
+name = "imagej"
+version = "2.18.1-SNAPSHOT"
+description = "ImageJ2 software for multidimensional image processing and analysis."
+
+// Library consumers opt into ImageJ Legacy and application-wide logging themselves.
+local includeAppDefaults = !build.flags.bool("library")
+local selectedUi = build.flags.string("scijava.ui")
+
+local legacy = "maven:net.imagej:imagej-legacy:2.0.3"
+local deprecated = "maven:net.imagej:imagej-deprecated:0.2.0"
+local swing = "maven:net.imagej:imagej-ui-swing:1.2.2"
+local awt = "maven:net.imagej:imagej-ui-awt:0.3.1"
+
+jvm {
+  when (selectedUi != null) {
+    defs { ["scijava.ui"] = selectedUi!! }
+  }
+  main = "net.imagej.Main"
+  target = 11
+  java { release = 11 }
+  // ImageJ Legacy patches ImageJ 1.x classes with Javassist.
+  flags { "--add-opens=java.base/java.lang=ALL-UNNAMED" }
+}
+
+dependencyResolution {
+  maven {
+    repositories {
+      ["scijava.public"] = "https://maven.scijava.org/content/groups/public"
+      // The SciJava mirror omits the checksum files for BeanShell 2.1.1.
+      ["invesdwin"] {
+        url = "https://invesdwin.de/repo/invesdwin-oss-remote"
+        groups { "org.apache-extras.beanshell" }
+      }
+    }
+    boms { "org.scijava:pom-scijava:45.1.0" }
+  }
+}
+
+dependencies {
+  "maven:net.imagej:imagej-common:2.1.1"
+  "maven:net.imagej:imagej-notebook:0.7.1"
+  "maven:net.imagej:imagej-ops:2.2.0"
+  "maven:net.imagej:imagej-updater:2.0.3"
+  "maven:io.scif:scifio:0.49.0"
+  "maven:org.scijava:scijava-common:2.100.1"
+
+  deps.annotationProcessor("maven:org.scijava:scijava-common:2.100.1")
+
+  // ServiceCompletenessTest references classes supplied by these runtime plugins.
+  deps.hostTests(new { legacy; deprecated; swing; awt })
+
+  deps.runtimeOnly(new {
+    deprecated
+    "maven:net.imagej:imagej-mesh-io:0.1.2"
+    "maven:net.imagej:imagej-plugins-batch:0.1.1"
+    "maven:net.imagej:imagej-plugins-commands:1.0.0"
+    "maven:net.imagej:imagej-plugins-tools:0.3.1"
+    "maven:net.imagej:imagej-plugins-uploader-ssh:0.3.2"
+    "maven:net.imagej:imagej-plugins-uploader-webdav:0.3.3"
+    "maven:net.imagej:imagej-scripting:1.0.0"
+    // Supply the JSR-223 JavaScript engine that ImageJ used from JDK 11.
+    "maven:org.openjdk.nashorn:nashorn-core:15.7"
+    when (selectedUi != null) { awt }
+    swing
+    "maven:io.scif:scifio-labeling:0.4.0"
+    "maven:org.scijava:scijava-desktop:1.0.0"
+    "maven:org.scijava:scijava-io-http:0.3.0"
+    "maven:org.scijava:scijava-plugins-commands:0.2.5"
+    "maven:org.scijava:scijava-plugins-text-markdown:0.1.3"
+    "maven:org.scijava:scijava-plugins-text-plain:0.1.4"
+    "maven:org.scijava:script-editor:1.2.0"
+    "maven:org.scijava:script-editor-jython:1.1.0"
+    "maven:org.scijava:script-editor-scala:0.2.1"
+    when (includeAppDefaults) {
+      legacy
+      "maven:org.scijava:scijava-config:2.0.3"
+    }
+  })
+}
+
+artifacts {
+  ["imagej"] = new Jvm.Jar {
+    name = "imagej-\(version)"
+    manifest {
+      ["Automatic-Module-Name"] = "net.imagej.imagej2"
+      ["Implementation-Version"] = version
+    }
+    resources { "LICENSE.txt"; "NOTICE.txt" }
+  }
+  ["sources"] = new Jvm.SourceJar {}
+  ["javadoc"] = new Jvm.JavadocJar {}
+  ["ImageJ2"] = new Jvm.JvmApplication {
+    from { "imagej" }
+    options { archives { "zip" } }
+    contents { "WELCOME.md"; "LICENSE.txt"; "NOTICE.txt" }
+  }
+}
+
+publishing {
+  maven {
+    groupId = "net.imagej"
+    repositories {
+      ["scijava"] = if (module.version.endsWith("-SNAPSHOT"))
+        "https://maven.scijava.org/content/repositories/snapshots"
+      else "https://maven.scijava.org/content/repositories/releases"
+    }
+    pom {
+      name = "ImageJ2"
+      url = "https://imagej.net/"
+      licenses { new { name = "Simplified BSD License"; url = "https://opensource.org/license/bsd-2-clause" } }
+      developers {
+        new { id = "ctrueden"; name = "Curtis Rueden" }
+        new { id = "hinerm"; name = "Mark Hiner" }
+      }
+      scm { url = "https://github.com/imagej/imagej2" }
+    }
+  }
+}

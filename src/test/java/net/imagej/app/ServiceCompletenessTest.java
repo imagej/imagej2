@@ -29,17 +29,17 @@
 
 package net.imagej.app;
 
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import net.imagej.ImageJService;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.scijava.Context;
 import org.scijava.InstantiableException;
 import org.scijava.plugin.PluginIndex;
@@ -58,12 +58,12 @@ public class ServiceCompletenessTest {
 
 	private Context ctx;
 
-	@Before
+	@BeforeEach
 	public void setUp() {
 		ctx = new Context(ImageJService.class);
 	}
 
-	@After
+	@AfterEach
 	public void tearDown() {
 		ctx.dispose();
 	}
@@ -117,7 +117,7 @@ public class ServiceCompletenessTest {
 			final boolean scijava = SciJavaService.class.isAssignableFrom(c);
 			final boolean imagej = ImageJService.class.isAssignableFrom(c);
 			final boolean scifio = SCIFIOService.class.isAssignableFrom(c);
-			assertTrue(c.getName(), scijava ^ imagej ^ scifio);
+			assertTrue(scijava ^ imagej ^ scifio, c.getName());
 		}
 	}
 

@@ -1,12 +1,12 @@
 ImageJ2 depends on several other software packages, each with its own license.
 
-You can generate an up-to-date list of dependencies from the source code:
+To list the resolved dependencies and their checksums, run these commands
+from the source checkout.
 
-  mvn dependency:list
+  mise exec -- elide install
+  mise exec -- elide project lock
 
-Or to display them as a tree:
-
-  mvn dependency:tree
+To render the runtime dependency graph, run bin/gen-graphs.sh.
 
 As of this writing, the full list is as follows:
 

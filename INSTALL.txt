@@ -1,7 +1,10 @@
-For information on building ImageJ2 from source, see:
+Build ImageJ2 from a checkout with mise installed:
 
-  https://imagej.net/develop/source
+  mise trust
+  mise install
+  mise exec -- elide install --frozen
+  mise exec -- elide build
+  mise exec -- elide test
 
-For a list of ImageJ2 development topics, see:
-
-  https://imagej.net/develop/
+Run .dev/artifacts/install/ImageJ2/bin/ImageJ2 to start the application.
+See README.md for packaging and headless usage.

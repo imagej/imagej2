@@ -1,0 +1,21 @@
+[tools."github:elide-dev/elide"]
+version = "1.7.0-rc.1"
+bin_path = "bin"
+
+[tools."github:elide-dev/elide".platforms]
+linux-x64 = { asset_pattern = "elide.linux-amd64.tgz" }
+linux-arm64 = { asset_pattern = "elide.linux-arm64.tgz" }
+macos-arm64 = { asset_pattern = "elide.macos-arm64.tgz" }
+windows-x64 = { asset_pattern = "elide.windows-amd64.zip" }
+
+[env]
+JAVA_HOME = { value = "{{ tools['github:elide-dev/elide'].path }}", tools = true }
+
+[tasks.all-jar]
+tools = { python = "3.14.11" }
+description = "Assemble ImageJ2, its sources and its runtime plugins in one runnable JAR"
+run = [
+  "elide install --frozen --with sources",
+  "elide build imagej sources",
+  "python3 bin/assemble-all.py",
+]

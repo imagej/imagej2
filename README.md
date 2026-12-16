@@ -1,5 +1,5 @@
 [![Image.sc Forum](https://img.shields.io/badge/dynamic/json.svg?label=forum&url=https%3A%2F%2Fforum.image.sc%2Ftags%2Fimagej.json&query=%24.topic_list.tags.0.topic_count&colorB=brightgreen&suffix=%20topics&logo=data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAABPklEQVR42m3SyyqFURTA8Y2BER0TDyExZ+aSPIKUlPIITFzKeQWXwhBlQrmFgUzMMFLKZeguBu5y+//17dP3nc5vuPdee6299gohUYYaDGOyyACq4JmQVoFujOMR77hNfOAGM+hBOQqB9TjHD36xhAa04RCuuXeKOvwHVWIKL9jCK2bRiV284QgL8MwEjAneeo9VNOEaBhzALGtoRy02cIcWhE34jj5YxgW+E5Z4iTPkMYpPLCNY3hdOYEfNbKYdmNngZ1jyEzw7h7AIb3fRTQ95OAZ6yQpGYHMMtOTgouktYwxuXsHgWLLl+4x++Kx1FJrjLTagA77bTPvYgw1rRqY56e+w7GNYsqX6JfPwi7aR+Y5SA+BXtKIRfkfJAYgj14tpOF6+I46c4/cAM3UhM3JxyKsxiOIhH0IO6SH/A1Kb1WBeUjbkAAAAAElFTkSuQmCC)](https://forum.image.sc/tag/imagej)
-[![Build Status](https://github.com/imagej/imagej2/actions/workflows/build.yml/badge.svg)](https://github.com/imagej/imagej2/actions/workflows/build.yml)
+[![Build Status](https://github.com/elide-samples/imagej2/actions/workflows/build.yml/badge.svg)](https://github.com/elide-samples/imagej2/actions/workflows/build.yml)
 [![developer chat](https://img.shields.io/badge/zulip-join_chat-brightgreen.svg)](https://imagesc.zulipchat.com/#narrow/stream/327236-ImageJ2)
 
 This is the repository for [ImageJ2](https://imagej.net/software/imagej2),
@@ -41,6 +41,48 @@ For more details, see the [SciJava web site](https://scijava.org/).
 
 For more details on the project, see the [ImageJ wiki](https://imagej.net/).
 
+
+## Build and run this checkout
+
+Install [mise](https://mise.jdx.dev/getting-started.html), then run these
+commands from the repository root. mise installs Elide 1.7.0-rc.1, including
+its Java toolchain. Elide resolves the SciJava libraries using the committed
+dependency lock.
+
+```sh
+mise trust
+mise install
+mise exec -- elide install --frozen
+mise exec -- elide build
+mise exec -- elide test --reporter=junit
+```
+
+The build produces the ImageJ2 library, sources and Javadoc JARs, plus a
+runnable application ZIP under `.dev/artifacts/distributions/`. The unpacked
+application has launchers for Unix and Windows. To start it from this checkout:
+
+```sh
+mise exec -- .dev/artifacts/install/ImageJ2/bin/ImageJ2
+JAVA_OPTS=-Djava.awt.headless=true mise exec -- .dev/artifacts/install/ImageJ2/bin/ImageJ2 --headless --run bin/version.js
+```
+
+Use `bin/populate-app.sh` for a local copy in `ImageJ2.app/`. To select the
+AWT interface, run `mise exec -- elide run -fscijava.ui=awt`. To stage
+the library and its POM locally, run `mise exec -- elide publish -flibrary --dry-run`.
+The `library` flag keeps ImageJ Legacy and application logging optional for
+downstream users. Release maintainers can publish that build to the configured
+SciJava repository with `mise exec -- elide publish -flibrary --to scijava --sign`,
+using `ELIDE_MAVEN_SCIJAVA_USERNAME` and `ELIDE_MAVEN_SCIJAVA_PASSWORD` for
+repository credentials.
+
+For a single runnable JAR with the runtime plugins and available sources, use
+`mise run all-jar`. It writes `imagej-<version>-all.jar`
+under `.dev/artifacts/jar/all/`. The dependency graph helper
+`bin/gen-graphs.sh` uses Python 3 and Graphviz.
+
+After changing dependencies in `elide.pkl`, run `mise exec -- elide install --with sources`
+and commit the updated `.dev/elide.lock.v2.bin`. The build and test commands
+are documented in the [Elide 1.7 toolchain guide](https://preview.elide.help/).
 
 # LICENSING
 
@@ -123,7 +165,7 @@ It also includes various "plugin" components at runtime:
 * [SciJava Plugins: Text: Markdown](https://github.com/scijava/scijava-plugins-text-markdown)
 * [SciJava Plugins: Text: Plain](https://github.com/scijava/scijava-plugins-text-plain)
 
-See the [pom.xml](pom.xml) for a complete list of dependencies.
+The [Elide manifest](elide.pkl) lists the dependencies and SciJava BOM used by this checkout.
 
 
 # BUGS
